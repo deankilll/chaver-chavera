@@ -165,9 +165,16 @@ returns text language sql immutable as $$
   select case c when 'EUR' then '€' when 'USD' then '$' else '₪' end;
 $$;
 
+-- תיקון: התראה בטקסט נקי (גרסה 2 של ההגדרה)
+do $$ begin
+  if not exists (select 1 from pg_type where typname = 'text/plain') then
+    create domain "text/plain" as text;
+  end if;
+end $$;
+drop function if exists public.log_apple_pay(uuid, text, text, text);
 create or replace function public.log_apple_pay(
   p_token uuid, p_amount text, p_merchant text default '', p_card text default ''
-) returns text
+) returns "text/plain"
 language plpgsql security definer set search_path = public as $$
 declare
   v_user uuid;
@@ -242,6 +249,7 @@ end; $$;
 
 revoke all on function public.log_apple_pay(uuid, text, text, text) from public;
 grant execute on function public.log_apple_pay(uuid, text, text, text) to anon, authenticated;
+
 
 -- ---------- קטגוריות התחלתיות ----------
 insert into public.categories (name, icon, sort) values
