@@ -14,7 +14,7 @@ button.on{background:#3b8f5a}
 </style>
 </head>
 <body>
-<h1>בדיקת מיקרופון לניטשה</h1>
+<h1>בדיקת מיקרופון לניטשה · 2</h1>
 <button id="b">לחץ ודבר</button>
 <div id="st"></div>
 <div id="out"></div>
@@ -22,19 +22,19 @@ button.on{background:#3b8f5a}
 {
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const b=document.getElementById('b'),out=document.getElementById('out'),st=document.getElementById('st');
-let lines=[];
-if(!SR){st.textContent='הדפדפן הזה לא תומך בזיהוי דיבור';b.disabled=true;}
+let lines=[],busy=false,cur='',n=0;
+const log=t=>{st.textContent=t;};
+if(!SR){log('הדפדפן הזה לא תומך בזיהוי דיבור');b.disabled=true;}
 else{
- let r=null;
+ const r=new SR();r.lang='he-IL';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+ r.onstart=()=>{b.classList.add('on');b.textContent='מקשיבה…';log('ניסיון '+n+': מקשיבה');};
+ r.onresult=e=>{cur=[...e.results].map(x=>x[0].transcript).join('');out.textContent=lines.concat(cur?['… '+cur]:[]).join('\n');};
+ r.onerror=e=>{log('ניסיון '+n+': שגיאה '+e.error);};
+ r.onend=()=>{if(cur)lines.push(n+'. ✓ '+cur);else lines.push(n+'. ✗ לא נקלט כלום');cur='';out.textContent=lines.join('\n');b.classList.remove('on');b.textContent='רגע…';setTimeout(()=>{busy=false;b.textContent='לחץ ודבר';},600);};
  b.addEventListener('click',()=>{
-  if(r){r.stop();return;}
-  r=new SR();r.lang='he-IL';r.interimResults=true;r.continuous=false;
-  let cur='';
-  r.onstart=()=>{b.classList.add('on');b.textContent='מקשיבה…';st.textContent='';};
-  r.onresult=e=>{cur=[...e.results].map(x=>x[0].transcript).join('');out.textContent=lines.concat(cur?['… '+cur]:[]).join('\n');};
-  r.onerror=e=>{st.textContent='שגיאה: '+e.error;};
-  r.onend=()=>{if(cur)lines.push('✓ '+cur);out.textContent=lines.join('\n');b.classList.remove('on');b.textContent='לחץ ודבר';r=null;};
-  try{r.start();}catch(e){st.textContent='שגיאה: '+e.message;r=null;}
+  if(busy){try{r.stop();}catch(e){}return;}
+  busy=true;n++;cur='';
+  try{r.start();}catch(e){log('ניסיון '+n+': '+e.message);busy=false;}
  });
 }
 }
