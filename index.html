@@ -170,7 +170,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:9};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:10};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -277,7 +277,7 @@ async function materialize(){
       if(!f.active||f.user_id!==S.me.id||!dueIn(f,m))continue;
       if(!last&&now.getDate()<f.day_of_month)continue;
       if(S.exps.some(e=>e.fixed_id===f.id&&e.fixed_month===key))continue;
-      rows.push({user_id:S.me.id,scope:f.scope,my_share:f.my_share,amount:f.amount,currency:f.currency,merchant:f.name,category_id:f.category_id,spent_at:new Date(m.getFullYear(),m.getMonth(),f.day_of_month,12).toISOString(),source:'fixed',fixed_id:f.id,fixed_month:key,note:f.variable?'סכום משוער':''});
+      rows.push({user_id:S.me.id,scope:f.scope,my_share:f.my_share,amount:f.amount,currency:f.currency,merchant:f.name,category_id:f.category_id,spent_at:new Date(m.getFullYear(),m.getMonth(),f.day_of_month,12).toISOString(),source:'fixed',fixed_id:f.id,fixed_month:key,note:f.variable?'סכום משוער':'',...(f.deductible?{deductible:f.deductible}:{})});
     }
   }
   if(rows.length){try{const got=await db.ups('expenses',rows,'fixed_id,fixed_month',true);S.exps.push(...got)}catch(e){console.warn(e)}}
@@ -384,7 +384,7 @@ function homeView(){
   const nob=Object.keys(by).filter(k=>k==='none'||!has.has(+k)).map(k=>({k,c:cat(+k),v:by[k]})).sort((a,b)=>b.v-a.v)
     .map(o=>`<div class="nob"><span>${o.c?`<i class="ti ti-${esc(o.c.icon)}" aria-hidden="true"></i> ${esc(o.c.name)}`:'<i class="ti ti-help-circle" aria-hidden="true"></i> ללא קטגוריה'}</span><span>${fmt(o.v)}</span></div>`).join('');
   const recent=exs.filter(e=>factor(e,who)>0).sort((a,b)=>b.spent_at.localeCompare(a.spent_at)).slice(0,5);
-  return`${viewSeg()}<div class="cols"><div><div class="card">${card}</div>${savCard(ex,who)}${sharedCard(exs,who)}</div><div>
+  return`${viewSeg()}<div class="cols"><div><div class="card">${card}</div>${who==='me'?dedCard(exs):''}${savCard(ex,who)}${sharedCard(exs,who)}</div><div>
   ${rows?`<div class="lbl">תקציבים</div>${rows}`:`<div class="empty">אין עדיין תקציבים. מגדירים אותם בלשונית תקציב</div>`}
   ${nob?`<div class="lbl">${rows?'בלי תקציב':'לפי קטגוריה'}</div>${nob}`:''}
   ${recent.length?`<div class="lbl">אחרונות</div>${recent.map(expRow).join('')}`:''}</div></div>`;
@@ -392,6 +392,16 @@ function homeView(){
 const shB=c=>S.budgets.find(b=>b.scope==='shared'&&b.category_id===c);
 function persSpent(ex,c,uid){const sb=!!shB(c);return sum(ex.filter(e=>e.category_id===c),e=>{const a=toMain(e.amount,e.currency);if(e.scope==='shared')return sb?0:a*part(e,uid);return e.user_id===uid?a:0})}
 function sharedSpent(ex,c){return sum(ex.filter(e=>e.category_id===c&&e.scope==='shared'),e=>toMain(e.amount,e.currency))}
+function dedCard(ex){
+  const d=ex.filter(e=>e.deductible>0&&part(e,S.me.id)>0);
+  const amt=sum(d,e=>toMain(e.amount,e.currency)*part(e,S.me.id)*e.deductible/100);
+  const bt=S.me.business_type,rate=+(S.me.tax_rate??20);
+  const tax=Math.round(amt*rate/100),vat=bt==='murshe'?Math.round(amt*18/118):0;
+  return`<button class="card shc" data-act="godded"><div class="shh"><span><i class="ti ti-briefcase" aria-hidden="true"></i> הוצאות מוכרות</span><b>${fmt(amt)}</b></div>
+  <div class="st" style="text-align:center;color:var(--muted);margin:4px 0 8px">${d.length?`${d.length===1?'הוצאה אחת':d.length+' הוצאות'} · מקטינות את הרווח החייב במס ב־${fmt(amt)}`:'אין עדיין הוצאות מוכרות החודש'}</div>
+  <div class="grid2"><div class="stat"><small>חיסכון במס הכנסה</small><b>~${fmt(tax)}</b><small>לפי מדרגה ${rate}%</small></div><div class="stat"><small>מע״מ לקיזוז</small><b>${bt==='murshe'?'~'+fmt(vat):'—'}</b><small>${bt==='murshe'?'עוסק מורשה, 18%':bt==='patur'?'עוסק פטור לא מקזז':'בחר סוג עוסק בהגדרות'}</small></div></div>
+  <div class="settle">הערכה בלבד · שמור חשבונית או קבלה לכל הוצאה</div></button>`;
+}
 const savCat=()=>S.cats.find(c=>c.kind==='saving');
 function savCard(ex,who){
   const sc=savCat();if(!sc)return'';
@@ -421,16 +431,16 @@ const SRC={applepay:'device-mobile',fixed:'repeat',import:'file-import',manual:'
 function expRow(e){
   const c=cat(e.category_id),title=e.merchant||e.note||c?.name||'הוצאה';
   const d=new Date(e.spent_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
-  return`<button class="row" data-act="edit-exp" data-id="${e.id}"><span class="ic"><i class="ti ti-${esc(c?.icon||'help-circle')}" aria-hidden="true"></i></span><span class="tx"><div>${esc(title)} ${whoTag(e)}${c?'':'<span class="tag warn">ללא קטגוריה</span>'}</div><small>${d}${c?' · '+esc(c.name):''}${SRC[e.source]?` · <i class="ti ti-${SRC[e.source]}" aria-hidden="true"></i>`:''}${e.note&&e.merchant?' · '+esc(e.note):''}</small></span><span class="am">${fmt(e.amount,e.currency)}${e.scope==='shared'?`<small class="mine">החלק שלי ${fmt(e.amount*part(e,S.me.id),e.currency)}</small>`:''}</span></button>`;
+  return`<button class="row" data-act="edit-exp" data-id="${e.id}"><span class="ic"><i class="ti ti-${esc(c?.icon||'help-circle')}" aria-hidden="true"></i></span><span class="tx"><div>${esc(title)} ${whoTag(e)}${c?'':'<span class="tag warn">ללא קטגוריה</span>'}${e.deductible>0?'<span class="tag good">מוכרת</span>':''}</div><small>${d}${c?' · '+esc(c.name):''}${SRC[e.source]?` · <i class="ti ti-${SRC[e.source]}" aria-hidden="true"></i>`:''}${e.note&&e.merchant?' · '+esc(e.note):''}</small></span><span class="am">${fmt(e.amount,e.currency)}${e.scope==='shared'?`<small class="mine">החלק שלי ${fmt(e.amount*part(e,S.me.id),e.currency)}</small>`:''}</span></button>`;
 }
 function expView(){
   const m=S.month,f=S.filter;
   let ex=S.exps.filter(e=>sameMonth(e.spent_at,m)&&!isSav(e));
-  ex=ex.filter(e=>f==='all'||(f==='shared'?e.scope==='shared':f==='me'?(e.scope==='personal'&&e.user_id===S.me.id):(e.scope==='personal'&&e.user_id!==S.me.id)));
+  ex=ex.filter(e=>f==='all'||(f==='ded'?e.deductible>0:f==='shared'?e.scope==='shared':f==='me'?(e.scope==='personal'&&e.user_id===S.me.id):(e.scope==='personal'&&e.user_id!==S.me.id)));
   ex.sort((a,b)=>b.spent_at.localeCompare(a.spent_at));
   const total=sum(ex,e=>toMain(e.amount,e.currency));
   const unc=ex.filter(e=>!e.category_id).length;
-  let html=`<div class="seg">${[['all','הכול'],['me','שלי'],['her',esc(pname())],['shared','משותף']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}</div>
+  let html=`<div class="seg">${[['all','הכול'],['me','שלי'],['her',esc(pname())],['shared','משותף'],['ded','מוכרות']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}</div>
   <div class="grid2"><div class="stat"><small>סה״כ</small><b>${fmt(total)}</b></div><div class="stat"><small>הוצאות</small><b>${ex.length}</b></div></div>
   ${unc?`<div class="st warn" style="text-align:center">${unc===1?'הוצאה אחת':unc+' הוצאות'} בלי קטגוריה</div>`:''}
   <button class="btn2" data-act="import"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא פירוט אשראי</button>`;
@@ -470,13 +480,14 @@ function closeSheet(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
 const curSeg=(c,act='cur')=>`<div class="chips" style="justify-content:center;margin-bottom:12px">${['ILS','EUR','USD'].map(k=>`<button type="button" class="chip ${c===k?'on':''}" data-act="${act}" data-c="${k}">${SYM[k]}</button>`).join('')}</div>`;
 const catChips=(sel,sav)=>`<div class="chips">${S.cats.filter(c=>sav||c.kind!=='saving').map(c=>`<button type="button" class="chip ${sel===c.id?'on':''}" data-act="pickcat" data-id="${c.id}"><i class="ti ti-${esc(c.icon)}" aria-hidden="true"></i>${esc(c.name)}</button>`).join('')}</div>`;
 let F={};
+const dedChips=()=>`<div class="fld"><span>הוצאה מוכרת לעסק</span><div class="chips">${[[0,'לא'],[100,'100%'],[50,'50%'],[45,'45%']].map(([n,l])=>`<button type="button" class="chip ${F.ded===n?'on':''}" data-act="ded" data-n="${n}">${l}</button>`).join('')}</div></div>`;
 function shareBox(){return`<div class="sharebox" id="sbox" ${F.scope==='shared'?'':'hidden'}><div class="r"><span>החלק שלי: <b id="shv">${F.share}%</b></span><span>${esc(pname())}: <b id="shp">${100-F.share}%</b></span></div><input type="range" min="0" max="100" step="10" value="${F.share}" id="share" aria-label="החלק שלי"></div>`}
 function bindShare(){const r=$('#share');if(r)r.oninput=()=>{F.share=+r.value;$('#shv').textContent=F.share+'%';$('#shp').textContent=(100-F.share)+'%'}}
 function bindAmt(){const a=$('#famt');if(a)setTimeout(()=>{if(!a.value)a.focus()},60)}
 
 function expForm(e){
   const mine=!e||e.user_id===S.me.id,ro=e&&!mine&&e.scope!=='shared';
-  F={kind:'exp',id:e?.id,cur:e?.currency||main(),cat:e?.category_id??null,scope:e?.scope||'personal',share:e?Math.round(part(e,S.me.id)*100):50,owner:e?.user_id||S.me.id,oldCat:e?.category_id??null};
+  F={kind:'exp',id:e?.id,cur:e?.currency||main(),cat:e?.category_id??null,scope:e?.scope||'personal',share:e?Math.round(part(e,S.me.id)*100):50,owner:e?.user_id||S.me.id,oldCat:e?.category_id??null,ded:+(e?.deductible||0)};
   if(ro){openSheet(`<h2>${esc(e.merchant||'הוצאה')}</h2><div class="amt"><b style="font-size:34px;font-weight:500">${fmt(e.amount,e.currency)}</b></div><p style="text-align:center;color:var(--muted);font-size:14px">הוצאה אישית של ${esc(pname())}. רק היא יכולה לערוך אותה.</p>`);return}
   openSheet(`<h2>${e?'עריכת הוצאה':'הוצאה חדשה'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${e?+e.amount:''}" aria-label="סכום"></div>
@@ -486,6 +497,7 @@ function expForm(e){
   ${mine?`<div class="fld"><span>של מי</span><div class="seg" style="margin:0">${[['personal','שלי'],['shared','משותף']].map(([k,l])=>`<button type="button" class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div></div>`:''}
   ${shareBox()}
   <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(e?new Date(e.spent_at):new Date())}"></label>
+  ${dedChips()}
   <label class="fld"><span>הערה</span><input class="in" id="fnote" value="${esc(e?.note||'')}"></label>
   <button class="btn" data-act="save-exp">שמירה</button>
   ${e?'<button class="btn-del" data-act="del-exp">מחיקה</button>':''}`);
@@ -493,7 +505,7 @@ function expForm(e){
 }
 function savForm(e){
   const mine=!e||e.user_id===S.me.id,ro=e&&!mine&&e.scope!=='shared';
-  F={kind:'exp',id:e?.id,cur:e?.currency||main(),cat:savCat().id,scope:e?.scope||'personal',share:e?Math.round(part(e,S.me.id)*100):50,owner:e?.user_id||S.me.id,oldCat:savCat().id};
+  F={kind:'exp',id:e?.id,cur:e?.currency||main(),cat:savCat().id,scope:e?.scope||'personal',share:e?Math.round(part(e,S.me.id)*100):50,owner:e?.user_id||S.me.id,oldCat:savCat().id,ded:null};
   if(ro){openSheet(`<h2>${esc(e.merchant||'חיסכון')}</h2><div class="amt"><b style="font-size:34px;font-weight:500">${fmt(e.amount,e.currency)}</b></div><p style="text-align:center;color:var(--muted);font-size:14px">חיסכון אישי של ${esc(pname())}.</p>`);return}
   openSheet(`<h2>${e?'עריכת חיסכון':'חיסכון חדש'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${e?+e.amount:''}" aria-label="סכום"></div>
@@ -522,7 +534,7 @@ function incForm(i){
 }
 function fixForm(f){
   const mine=!f||f.user_id===S.me.id,ro=f&&!mine&&f.scope!=='shared';
-  F={kind:'fix',id:f?.id,cur:f?.currency||main(),cat:f?.category_id??null,scope:f?.scope||'personal',share:f?Math.round(part(f,S.me.id)*100):50,owner:f?.user_id||S.me.id,every:f?.every_months||1};
+  F={kind:'fix',id:f?.id,cur:f?.currency||main(),cat:f?.category_id??null,scope:f?.scope||'personal',share:f?Math.round(part(f,S.me.id)*100):50,owner:f?.user_id||S.me.id,every:f?.every_months||1,ded:+(f?.deductible||0)};
   if(ro){openSheet(`<h2>${esc(f.name)}</h2><p style="text-align:center;color:var(--muted);font-size:14px">הוצאה קבועה אישית של ${esc(pname())}.</p>`);return}
   openSheet(`<h2>${f?'עריכת הוצאה קבועה':'הוצאה קבועה חדשה'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${f?+f.amount:''}" aria-label="סכום"></div>
@@ -533,6 +545,7 @@ function fixForm(f){
   ${shareBox()}
   <div class="fld"><span>תדירות</span><div class="chips">${[1,2,3,6,12].map(n=>`<button type="button" class="chip ${F.every===n?'on':''}" data-act="every" data-n="${n}">${everyTxt[n]}</button>`).join('')}</div></div>
   <label class="fld"><span>יום בחודש (1–28)</span><input class="in" id="fday" type="number" min="1" max="28" inputmode="numeric" value="${f?.day_of_month||1}"></label>
+  ${dedChips()}
   <label class="chk"><input type="checkbox" id="fvar" ${f?.variable?'checked':''}> סכום משתנה (הסכום הוא הערכה)</label>
   ${f?`<label class="chk"><input type="checkbox" id="fact" ${f.active?'checked':''}> פעילה</label>`:''}
   <button class="btn" data-act="save-fix">שמירה</button>
@@ -572,7 +585,7 @@ const ACT={
   'save-exp':async t=>{
     const amount=readAmt();if(amount==null)return;t.disabled=true;
     const merchant=$('#fmer').value.trim();
-    const p={amount,currency:F.cur,merchant,category_id:F.cat,note:$('#fnote').value.trim(),spent_at:noonISO($('#fdate').value||ymd(new Date())),...scopePayload()};
+    const p={amount,currency:F.cur,merchant,category_id:F.cat,note:$('#fnote').value.trim(),spent_at:noonISO($('#fdate').value||ymd(new Date())),...scopePayload()};if(F.ded!=null)p.deductible=F.ded;
     try{
       if(F.id){const[r]=await db.upd('expenses',F.id,p);Object.assign(S.exps.find(e=>e.id===F.id),r)}
       else{const[r]=await db.ins('expenses',[{...p,user_id:S.me.id,source:'manual'}]);S.exps.push(r)}
@@ -597,7 +610,7 @@ const ACT={
     const amount=readAmt();if(amount==null)return;
     const name=$('#fname').value.trim();if(!name){toast('צריך לתת שם');return}
     const day=Math.min(28,Math.max(1,parseInt($('#fday').value)||1));t.disabled=true;
-    const p={amount,currency:F.cur,name,category_id:F.cat,day_of_month:day,every_months:F.every,variable:$('#fvar').checked,...scopePayload()};
+    const p={amount,currency:F.cur,name,category_id:F.cat,day_of_month:day,every_months:F.every,variable:$('#fvar').checked,...scopePayload()};p.deductible=F.ded;
     if($('#fact'))p.active=$('#fact').checked;
     try{
       if(F.id){const[r]=await db.upd('fixed_expenses',F.id,p);Object.assign(S.fixed.find(e=>e.id===F.id),r)}
@@ -636,8 +649,12 @@ const ACT={
     const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:S.rules[r.merchant.trim().toLowerCase()]??null,spent_at:r.date.toISOString(),source:'import'}));
     try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('expenses',rows.slice(i,i+200));S.exps.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הוצאות`)}catch(e){toast(errMsg(e));t.disabled=false}
   },
+  ded:t=>{F.ded=+t.dataset.n;t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
+  biz:async t=>{const v=t.dataset.v;try{await db.upd('profiles',S.me.id,{business_type:v});S.me.business_type=v;render();settingsSheet()}catch(e){toast(errMsg(e))}},
+  taxr:async t=>{const v=+t.dataset.v;try{await db.upd('profiles',S.me.id,{tax_rate:v});S.me.tax_rate=v;render();settingsSheet()}catch(e){toast(errMsg(e))}},
   'add-sav':()=>savForm(),
   'edit-sav':t=>savForm(S.exps.find(e=>e.id===+t.dataset.id)),
+  godded:()=>{S.tab='exp';S.filter='ded';render();scrollTo(0,0)},
   goshared:()=>{S.tab='exp';S.filter='shared';render();scrollTo(0,0)},
   'demo-as':t=>{store.set('cc-demo-as',t.dataset.u);store.set('cc-theme',t.dataset.u==='her'?'duchess':'light');location.reload()},
   impscope:t=>{IMP.scope=t.dataset.s;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}
@@ -656,6 +673,9 @@ function settingsSheet(){
   <div class="themes">${T.map(([k,l,c])=>`<button class="th ${theme()===k?'on':''}" data-act="theme" data-t="${k}"><div class="sw" style="background:${c[0]}">${c.slice(1).map(x=>`<i style="background:${x}"></i>`).join('')}</div>${l}</button>`).join('')}</div>
   <h3>מטבע ראשי</h3>
   <div class="seg" style="margin:0">${['ILS','EUR'].map(k=>`<button class="${main()===k?'on':''}" data-act="maincur" data-c="${k}">${SYM[k]} ${k==='ILS'?'שקל':'אירו'}</button>`).join('')}</div>
+  <h3>העסק שלי</h3>
+  <div class="seg" style="margin:0 0 10px">${[['patur','עוסק פטור'],['murshe','עוסק מורשה']].map(([k,l])=>`<button class="${S.me.business_type===k?'on':''}" data-act="biz" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="fld"><span>מדרגת המס השולית שלך (המדרגה של השקל האחרון שאתה מרוויח)</span><div class="chips">${[10,14,20,31,35,47].map(n=>`<button class="chip ${+(S.me.tax_rate??20)===n?'on':''}" data-act="taxr" data-v="${n}">${n}%</button>`).join('')}</div></div>
   <h3>קטגוריה חדשה</h3>
   <div style="display:flex;gap:6px"><input class="in" id="ncat" placeholder="שם הקטגוריה"><button class="chip" style="height:44px" data-act="add-cat">הוספה</button></div>
   <h3>אוטומציה וייבוא</h3>
