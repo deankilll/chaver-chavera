@@ -9,3 +9,4 @@ do $$ begin
     insert into public.categories (name, icon, sort) values ('חניון', 'parking', 35), ('מותרות', 'diamond', 95);
   end if;
 end $$;
+notify pgrst, 'reload schema';
