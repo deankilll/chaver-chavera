@@ -170,7 +170,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:12};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:13};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -277,7 +277,7 @@ async function materialize(){
       if(!f.active||f.user_id!==S.me.id||!dueIn(f,m))continue;
       if(!last&&now.getDate()<f.day_of_month)continue;
       if(S.exps.some(e=>e.fixed_id===f.id&&e.fixed_month===key))continue;
-      rows.push({user_id:S.me.id,scope:f.scope,my_share:f.my_share,amount:f.amount,currency:f.currency,merchant:f.name,category_id:f.category_id,spent_at:new Date(m.getFullYear(),m.getMonth(),f.day_of_month,12).toISOString(),source:'fixed',fixed_id:f.id,fixed_month:key,note:f.variable?'סכום משוער':'',...(f.deductible?{deductible:f.deductible}:{})});
+      rows.push({user_id:S.me.id,scope:f.scope,my_share:f.my_share,amount:f.amount,currency:f.currency,merchant:f.name,category_id:f.category_id,spent_at:new Date(m.getFullYear(),m.getMonth(),f.day_of_month,12).toISOString(),source:'fixed',fixed_id:f.id,fixed_month:key,note:f.variable?'סכום משוער':'',deductible:f.deductible||0});
     }
   }
   if(rows.length){try{const got=await db.ups('expenses',rows,'fixed_id,fixed_month',true);S.exps.push(...got)}catch(e){console.warn(e)}}
@@ -647,7 +647,7 @@ const ACT={
     const picked=IMP.rows.filter((r,i)=>document.getElementById('im'+i)?.checked);
     if(!picked.length){toast('לא נבחרו הוצאות');return}
     t.disabled=true;const scope=IMP.scope;
-    const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:mapCat(r),spent_at:r.date.toISOString(),source:'import',...(r.ded?{deductible:r.ded}:{})}));
+    const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:mapCat(r),spent_at:r.date.toISOString(),source:'import',deductible:r.ded||0}));
     try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('expenses',rows.slice(i,i+200));S.exps.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הוצאות`)}catch(e){toast(errMsg(e));t.disabled=false}
   },
   ded:t=>{F.ded=+t.dataset.n;t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
