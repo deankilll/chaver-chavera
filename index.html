@@ -81,6 +81,8 @@ h1{font-size:21px;font-weight:500;margin:2px 0 0;line-height:1.25}
 .tag.sh{background:var(--chip-on);color:var(--chip-on-ink)}
 .tag.warn{background:var(--warn-bg);color:var(--warn)}
 .day{font-size:12px;color:var(--muted);margin:14px 2px 0}
+.srch{position:relative;margin:0 0 8px}.srch i{position:absolute;top:12px;right:12px;font-size:18px;color:var(--muted);pointer-events:none}.srch .in{padding-right:38px}
+.sorts{justify-content:center;margin-bottom:10px}.sorts .chip{height:32px;font-size:13px}
 .empty{text-align:center;color:var(--muted);padding:28px 8px;font-size:14px}
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:5}
 .nav button{border:0;background:none;font-size:11px;color:var(--muted);height:54px}
@@ -170,7 +172,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:13};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:14};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -195,7 +197,7 @@ if(window.MOCK_DB){db=window.MOCK_DB}else{
 }
 
 /* ---------- state + helpers ---------- */
-const S={user:null,me:null,partner:null,cats:[],exps:[],incs:[],budgets:[],fixed:[],rules:{},month:som(new Date()),view:'me',tab:'home',filter:'all',rates:{EUR:1,ILS:4,USD:1.1}};
+const S={user:null,me:null,partner:null,cats:[],exps:[],incs:[],budgets:[],fixed:[],rules:{},month:som(new Date()),view:'me',tab:'home',filter:'all',q:'',qi:'',sort:'date',isort:'date',rates:{EUR:1,ILS:4,USD:1.1}};
 function som(d){return new Date(d.getFullYear(),d.getMonth(),1)}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function noonISO(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12).toISOString()}
@@ -433,20 +435,36 @@ function expRow(e){
   const d=new Date(e.spent_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
   return`<button class="row" data-act="edit-exp" data-id="${e.id}"><span class="ic"><i class="ti ti-${esc(c?.icon||'help-circle')}" aria-hidden="true"></i></span><span class="tx"><div>${esc(title)} ${whoTag(e)}${c?'':'<span class="tag warn">ללא קטגוריה</span>'}${e.deductible>0?'<span class="tag good">מוכרת</span>':''}</div><small>${d}${c?' · '+esc(c.name):''}${SRC[e.source]?` · <i class="ti ti-${SRC[e.source]}" aria-hidden="true"></i>`:''}${e.note&&e.merchant?' · '+esc(e.note):''}</small></span><span class="am">${fmt(e.amount,e.currency)}${e.scope==='shared'?`<small class="mine">החלק שלי ${fmt(e.amount*part(e,S.me.id),e.currency)}</small>`:''}</span></button>`;
 }
+const norm=v=>String(v??'').toLowerCase();
+const sortSeg=(k,cur)=>`<div class="chips sorts">${[['date','תאריך'],['name','שם'],['amount','סכום']].map(([v,l])=>`<button type="button" class="chip ${cur===v?'on':''}" data-act="sort" data-for="${k}" data-s="${v}">${l}</button>`).join('')}</div>`;
+function sortList(a,how,dateKey,nameOf){
+  if(how==='name')return a.sort((x,y)=>nameOf(x).localeCompare(nameOf(y),'he'));
+  if(how==='amount')return a.sort((x,y)=>toMain(y.amount,y.currency)-toMain(x.amount,x.currency));
+  return a.sort((x,y)=>y[dateKey].localeCompare(x[dateKey]));
+}
+const expName=e=>e.merchant||e.note||cat(e.category_id)?.name||'הוצאה';
 function expView(){
-  const m=S.month,f=S.filter;
-  let ex=S.exps.filter(e=>sameMonth(e.spent_at,m)&&!isSav(e));
+  const f=S.filter;
+  return`<div class="seg">${[['all','הכול'],['me','שלי'],['her',esc(pname())],['shared','משותף'],['ded','מוכרות']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}</div>
+  <div class="srch"><i class="ti ti-search" aria-hidden="true"></i><input class="in" id="q" type="search" placeholder="חיפוש בכל החודשים" value="${esc(S.q)}" aria-label="חיפוש הוצאות" autocomplete="off"></div>
+  ${sortSeg('exp',S.sort)}
+  <div id="xlist">${expList()}</div>`;
+}
+function expList(){
+  const m=S.month,f=S.filter,q=norm(S.q).trim();
+  let ex=S.exps.filter(e=>!isSav(e)&&(q?true:sameMonth(e.spent_at,m)));
+  if(q)ex=ex.filter(e=>norm(e.merchant).includes(q)||norm(e.note).includes(q)||norm(cat(e.category_id)?.name).includes(q));
   ex=ex.filter(e=>f==='all'||(f==='ded'?e.deductible>0:f==='shared'?e.scope==='shared':f==='me'?(e.scope==='personal'&&e.user_id===S.me.id):(e.scope==='personal'&&e.user_id!==S.me.id)));
-  ex.sort((a,b)=>b.spent_at.localeCompare(a.spent_at));
+  sortList(ex,S.sort,'spent_at',expName);
   const total=sum(ex,e=>toMain(e.amount,e.currency));
   const unc=ex.filter(e=>!e.category_id).length;
-  let html=`<div class="seg">${[['all','הכול'],['me','שלי'],['her',esc(pname())],['shared','משותף'],['ded','מוכרות']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="filter" data-f="${k}">${l}</button>`).join('')}</div>
-  <div class="grid2"><div class="stat"><small>סה״כ</small><b>${fmt(total)}</b></div><div class="stat"><small>הוצאות</small><b>${ex.length}</b></div></div>
-  ${unc?`<div class="st warn" style="text-align:center">${unc===1?'הוצאה אחת':unc+' הוצאות'} בלי קטגוריה</div>`:''}
-  <button class="btn2" data-act="import"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא פירוט אשראי</button>`;
-  if(!ex.length)return html+'<div class="empty">אין הוצאות בחודש הזה</div>';
+  let html=`<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':'סה״כ'}</small><b>${fmt(total)}</b></div><div class="stat"><small>הוצאות</small><b>${ex.length}</b></div></div>
+  ${unc&&!q?`<div class="st warn" style="text-align:center">${unc===1?'הוצאה אחת':unc+' הוצאות'} בלי קטגוריה</div>`:''}
+  ${q?'':'<button class="btn2" data-act="import"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא פירוט אשראי</button>'}`;
+  if(!ex.length)return html+`<div class="empty">${q?'לא נמצאו הוצאות':'אין הוצאות בחודש הזה'}</div>`;
+  if(S.sort!=='date')return html+ex.map(expRow).join('');
   let last='';
-  for(const e of ex){const d=new Date(e.spent_at),k=ymd(d);if(k!==last){last=k;html+=`<div class="day">${d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}</div>`}html+=expRow(e)}
+  for(const e of ex){const d=new Date(e.spent_at),k=q?d.getFullYear()*12+d.getMonth():ymd(d);if(k!==last){last=k;html+=`<div class="day">${q?d.toLocaleDateString('he-IL',{month:'long',year:'numeric'}):d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}</div>`}html+=expRow(e)}
   return html;
 }
 function budView(){
@@ -459,12 +477,20 @@ function budView(){
   <button class="btn" data-act="save-bud" style="margin-top:16px">שמירת תקציבים</button>`;
 }
 function incView(){
-  const m=S.month,inc=S.incs.filter(i=>sameMonth(i.received_at,m)).sort((a,b)=>b.received_at.localeCompare(a.received_at));
+  return`<div class="st" style="text-align:center;color:var(--muted);margin:12px 0"><i class="ti ti-lock" aria-hidden="true"></i> רק אתה רואה</div>
+  <div class="srch"><i class="ti ti-search" aria-hidden="true"></i><input class="in" id="qi" type="search" placeholder="חיפוש בכל החודשים" value="${esc(S.qi)}" aria-label="חיפוש הכנסות" autocomplete="off"></div>
+  ${sortSeg('inc',S.isort)}
+  <div id="ilist">${incList()}</div>`;
+}
+function incList(){
+  const m=S.month,q=norm(S.qi).trim();
+  let inc=S.incs.filter(i=>q?norm(i.label).includes(q):sameMonth(i.received_at,m));
+  sortList(inc,S.isort,'received_at',i=>i.label||'הכנסה');
   const total=sum(inc,i=>toMain(i.amount,i.currency));
   const spent=sum(S.exps.filter(e=>sameMonth(e.spent_at,m)&&!isSav(e)),e=>toMain(e.amount,e.currency)*part(e,S.me.id));
-  return`<div class="st" style="text-align:center;color:var(--muted);margin:12px 0"><i class="ti ti-lock" aria-hidden="true"></i> רק אתה רואה</div>
-  <div class="grid2"><div class="stat"><small>הכנסות</small><b>${fmt(total)}</b></div><div class="stat"><small>נשאר אחרי הוצאות</small><b style="color:${total-spent<0?'var(--bad)':'var(--good)'}">${fmt(total-spent)}</b></div></div>
-  ${inc.length?inc.map(i=>`<button class="row" data-act="edit-inc" data-id="${i.id}"><span class="ic"><i class="ti ti-cash" aria-hidden="true"></i></span><span class="tx"><div>${esc(i.label||'הכנסה')}</div><small>${new Date(i.received_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})}</small></span><span class="am">${fmt(i.amount,i.currency)}</span></button>`).join(''):'<div class="empty">אין הכנסות בחודש הזה</div>'}`;
+  return`<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':'הכנסות'}</small><b>${fmt(total)}</b></div>${q?`<div class="stat"><small>הכנסות</small><b>${inc.length}</b></div>`:`<div class="stat"><small>נשאר אחרי הוצאות</small><b style="color:${total-spent<0?'var(--bad)':'var(--good)'}">${fmt(total-spent)}</b></div>`}</div>
+  ${q?'':'<button class="btn2" data-act="import-inc"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא הכנסות</button>'}
+  ${inc.length?inc.map(i=>`<button class="row" data-act="edit-inc" data-id="${i.id}"><span class="ic"><i class="ti ti-cash" aria-hidden="true"></i></span><span class="tx"><div>${esc(i.label||'הכנסה')}</div><small>${new Date(i.received_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',...(q?{year:'numeric'}:{})})}</small></span><span class="am">${fmt(i.amount,i.currency)}</span></button>`).join(''):`<div class="empty">${q?'לא נמצאו הכנסות':'אין הכנסות בחודש הזה'}</div>`}`;
 }
 function fixView(){
   const list=[...S.fixed].sort((a,b)=>(b.active-a.active)||(a.day_of_month-b.day_of_month));
@@ -642,11 +668,15 @@ const ACT={
   'add-cat':async t=>{const n=$('#ncat').value.trim();if(!n)return;try{const[r]=await db.ins('categories',[{name:n,icon:'tag',sort:Math.max(0,...S.cats.map(c=>c.sort))+1}]);S.cats.push(r);settingsSheet();toast('נוספה קטגוריה')}catch(e){toast(errMsg(e))}},
   applepay:()=>applePaySheet(),
   copy:async t=>{try{await navigator.clipboard.writeText(t.dataset.v);t.textContent='הועתק'}catch(e){t.textContent='לא הועתק'}setTimeout(()=>t.textContent='העתקה',1500)},
-  import:()=>importSheet(),
+  import:()=>importSheet('exp'),
+  'import-inc':()=>importSheet('inc'),
+  sort:t=>{const k=t.dataset.for,v=t.dataset.s;if(k==='exp'){S.sort=v;$('#xlist').innerHTML=expList()}else{S.isort=v;$('#ilist').innerHTML=incList()}t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
   'do-import':async t=>{
     const picked=IMP.rows.filter((r,i)=>document.getElementById('im'+i)?.checked);
-    if(!picked.length){toast('לא נבחרו הוצאות');return}
+    if(!picked.length){toast('לא נבחרו שורות');return}
     t.disabled=true;const scope=IMP.scope;
+    if(IMP.kind==='inc'){const rows=picked.map(r=>({user_id:S.me.id,amount:r.amount,currency:r.currency,label:r.merchant,received_at:r.date.toISOString()}));
+      try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('incomes',rows.slice(i,i+200));S.incs.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הכנסות`)}catch(e){toast(errMsg(e));t.disabled=false}return}
     const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:mapCat(r),spent_at:r.date.toISOString(),source:'import',deductible:r.ded||0}));
     try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('expenses',rows.slice(i,i+200));S.exps.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הוצאות`)}catch(e){toast(errMsg(e));t.disabled=false}
   },
@@ -662,6 +692,7 @@ const ACT={
   impscope:t=>{IMP.scope=t.dataset.s;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#xlist').innerHTML=expList()}else if(e.target.id==='qi'){S.qi=e.target.value;$('#ilist').innerHTML=incList()}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S.me&&$('#ov').hidden){try{await loadAll();await materialize();render()}catch(e){}}});
@@ -768,11 +799,11 @@ async function parsePdfFile(file){
   }
   return out;
 }
-function isDup(r){return S.exps.some(e=>e.user_id===S.me.id&&e.currency===r.currency&&Math.abs(+e.amount-r.amount)<.01&&Math.abs(new Date(e.spent_at)-r.date)<=3.5*864e5)}
-function importSheet(){
-  IMP={rows:[],scope:'personal'};
-  openSheet(`<h2>ייבוא פירוט אשראי</h2>
-  <label class="drop"><input type="file" id="ifile" accept=".xlsx,.xls,.csv,.pdf"><i class="ti ti-upload" style="font-size:24px" aria-hidden="true"></i><br><span id="iname">בחירת קובץ Excel או PDF מחברת האשראי</span></label>
+function isDup(r){if(IMP.kind==='inc')return S.incs.some(i=>i.currency===r.currency&&Math.abs(+i.amount-r.amount)<.01&&Math.abs(new Date(i.received_at)-r.date)<=3.5*864e5);return S.exps.some(e=>e.user_id===S.me.id&&e.currency===r.currency&&Math.abs(+e.amount-r.amount)<.01&&Math.abs(new Date(e.spent_at)-r.date)<=3.5*864e5)}
+function importSheet(kind){
+  IMP={rows:[],scope:'personal',kind};const inc=kind==='inc';
+  openSheet(`<h2>${inc?'ייבוא הכנסות':'ייבוא פירוט אשראי'}</h2>
+  <label class="drop"><input type="file" id="ifile" accept=".xlsx,.xls,.csv,.pdf"><i class="ti ti-upload" style="font-size:24px" aria-hidden="true"></i><br><span id="iname">${inc?'בחירת קובץ Excel עם הכנסות':'בחירת קובץ Excel או PDF מחברת האשראי'}</span></label>
   <div id="ires"></div>`);
   $('#ifile').onchange=async ev=>{
     const f=ev.target.files[0];if(!f)return;$('#iname').textContent=f.name+' · קורא…';$('#ires').innerHTML='';
@@ -780,15 +811,15 @@ function importSheet(){
       const rows=/\.pdf$/i.test(f.name)?await parsePdfFile(f):await parseSheetFile(f);
       rows.forEach(r=>r.dup=isDup(r));IMP.rows=rows;
       const nd=rows.filter(r=>!r.dup).length;
-      $('#iname').textContent=`${f.name} · נמצאו ${rows.length} עסקאות`;
+      $('#iname').textContent=`${f.name} · נמצאו ${rows.length} ${inc?'הכנסות':'עסקאות'}`;
       if(!rows.length){$('#ires').innerHTML='<div class="empty">לא הצלחתי לזהות עסקאות בקובץ. אם זה PDF, נסה להוריד מחברת האשראי את הפירוט כקובץ Excel.</div>';return}
       const months=[...new Set(rows.map(r=>r.date.getFullYear()*12+r.date.getMonth()))].sort((a,b)=>a-b);
       $('#ires').innerHTML=`<div class="st" style="text-align:center;color:var(--muted)">${months.length>1?`${new Date(Math.floor(months[0]/12),months[0]%12,1).toLocaleDateString('he-IL',{month:'long',year:'numeric'})} עד ${new Date(Math.floor(months.at(-1)/12),months.at(-1)%12,1).toLocaleDateString('he-IL',{month:'long',year:'numeric'})}`:''}</div>
       <div class="chips" style="justify-content:center;margin-top:8px"><button type="button" class="chip" data-act="imall" data-v="1">סימון הכול</button><button type="button" class="chip" data-act="imall" data-v="0">ניקוי הכול</button></div>
-      <div class="imp">${rows.map((r,i)=>{const c=cat(mapCat(r));return`<label class="${r.dup?'dup':''}"><input type="checkbox" id="im${i}" ${r.dup?'':'checked'}><span class="tx">${esc(r.merchant)}${r.dup?' <span class="tag warn">כבר נרשם</span>':''}<br><small style="color:var(--muted)">${r.date.toLocaleDateString('he-IL')}${c?' · '+esc(c.name):''}</small></span><b style="font-weight:500;white-space:nowrap">${fmt(r.amount,r.currency)}</b></label>`}).join('')}</div>
+      <div class="imp">${rows.map((r,i)=>{const c=inc?null:cat(mapCat(r));return`<label class="${r.dup?'dup':''}"><input type="checkbox" id="im${i}" ${r.dup?'':'checked'}><span class="tx">${esc(r.merchant)}${r.dup?' <span class="tag warn">כבר נרשם</span>':''}<br><small style="color:var(--muted)">${r.date.toLocaleDateString('he-IL')}${c?' · '+esc(c.name):''}</small></span><b style="font-weight:500;white-space:nowrap">${fmt(r.amount,r.currency)}</b></label>`}).join('')}</div>
       <div class="st" style="text-align:center;color:var(--muted)">${nd} חדשות · ${rows.length-nd} כפולות לא סומנו</div>
-      <div class="fld" style="margin-top:10px"><span>לרשום בתור</span><div class="seg" style="margin:0"><button class="on" data-act="impscope" data-s="personal">שלי</button><button data-act="impscope" data-s="shared">משותף</button></div></div>
-      <button class="btn" data-act="do-import">ייבוא ההוצאות המסומנות</button>`;
+      ${inc?'':`<div class="fld" style="margin-top:10px"><span>לרשום בתור</span><div class="seg" style="margin:0"><button class="on" data-act="impscope" data-s="personal">שלי</button><button data-act="impscope" data-s="shared">משותף</button></div></div>`}
+      <button class="btn" data-act="do-import">${inc?'ייבוא ההכנסות המסומנות':'ייבוא ההוצאות המסומנות'}</button>`;
     }catch(e){$('#iname').textContent=f.name;$('#ires').innerHTML=`<div class="err">${esc(errMsg(e))}</div>`}
   };
 }
