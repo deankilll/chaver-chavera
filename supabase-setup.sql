@@ -381,3 +381,7 @@ select 'ביטוח', 'shield', 96 where not exists (select 1 from public.categor
 insert into public.categories (name, icon, sort)
 select 'מיסים', 'receipt-tax', 97 where not exists (select 1 from public.categories where name = 'מיסים');
 notify pgrst, 'reload schema';
+
+-- גרסה 6 של ההגדרה: סוג הכנסה (הכנסה רגילה או כסף מוחזק, כמו כסף להקה)
+alter table public.incomes add column if not exists kind text not null default 'income' check (kind in ('income','held'));
+notify pgrst, 'reload schema';

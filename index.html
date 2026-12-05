@@ -172,7 +172,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:14};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:15};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -344,7 +344,7 @@ function homeView(){
   const upcoming=sum(S.fixed.filter(f=>f.active&&dueIn(f,m)&&!S.exps.some(e=>e.fixed_id===f.id&&e.fixed_month===key)),f=>toMain(f.amount,f.currency)*factor(f,who));
   let card;
   if(who==='me'){
-    const inc=sum(S.incs.filter(i=>sameMonth(i.received_at,m)),i=>toMain(i.amount,i.currency));
+    const inc=sum(S.incs.filter(i=>sameMonth(i.received_at,m)&&i.kind!=='held'),i=>toMain(i.amount,i.currency));
     const fut=m>now,ahead=cur||fut;
     let budLeft=0,pace=0;
     if(ahead){
@@ -482,15 +482,18 @@ function incView(){
   ${sortSeg('inc',S.isort)}
   <div id="ilist">${incList()}</div>`;
 }
+function incRow(i,q){return`<button class="row" data-act="edit-inc" data-id="${i.id}"><span class="ic"><i class="ti ti-${i.kind==='held'?'users-group':'cash'}" aria-hidden="true"></i></span><span class="tx"><div>${esc(i.label||'הכנסה')}</div><small>${new Date(i.received_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',...(q||i.kind==='held'?{year:'numeric'}:{})})}</small></span><span class="am">${fmt(i.amount,i.currency)}</span></button>`}
 function incList(){
   const m=S.month,q=norm(S.qi).trim();
-  let inc=S.incs.filter(i=>q?norm(i.label).includes(q):sameMonth(i.received_at,m));
+  const held=S.incs.filter(i=>i.kind==='held').sort((a,b)=>b.received_at.localeCompare(a.received_at));
+  let inc=S.incs.filter(i=>i.kind!=='held'&&(q?norm(i.label).includes(q):sameMonth(i.received_at,m)));
   sortList(inc,S.isort,'received_at',i=>i.label||'הכנסה');
   const total=sum(inc,i=>toMain(i.amount,i.currency));
   const spent=sum(S.exps.filter(e=>sameMonth(e.spent_at,m)&&!isSav(e)),e=>toMain(e.amount,e.currency)*part(e,S.me.id));
   return`<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':'הכנסות'}</small><b>${fmt(total)}</b></div>${q?`<div class="stat"><small>הכנסות</small><b>${inc.length}</b></div>`:`<div class="stat"><small>נשאר אחרי הוצאות</small><b style="color:${total-spent<0?'var(--bad)':'var(--good)'}">${fmt(total-spent)}</b></div>`}</div>
+  ${held.length&&!q?`<div class="card" style="margin-top:4px"><div class="shh"><span><i class="ti ti-users-group" aria-hidden="true"></i> כסף להקה</span><b>${fmt(sum(held,i=>toMain(i.amount,i.currency)))}</b></div>${held.map(incRow).join('')}<div class="settle">לא נספר בהכנסות שלך</div></div>`:''}
   ${q?'':'<button class="btn2" data-act="import-inc"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא הכנסות</button>'}
-  ${inc.length?inc.map(i=>`<button class="row" data-act="edit-inc" data-id="${i.id}"><span class="ic"><i class="ti ti-cash" aria-hidden="true"></i></span><span class="tx"><div>${esc(i.label||'הכנסה')}</div><small>${new Date(i.received_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',...(q?{year:'numeric'}:{})})}</small></span><span class="am">${fmt(i.amount,i.currency)}</span></button>`).join(''):`<div class="empty">${q?'לא נמצאו הכנסות':'אין הכנסות בחודש הזה'}</div>`}`;
+  ${inc.length?inc.map(i=>incRow(i,q)).join(''):`<div class="empty">${q?'לא נמצאו הכנסות':'אין הכנסות בחודש הזה'}</div>`}`;
 }
 function fixView(){
   const list=[...S.fixed].sort((a,b)=>(b.active-a.active)||(a.day_of_month-b.day_of_month));
@@ -546,13 +549,14 @@ function savForm(e){
   bindShare();bindAmt();
 }
 function incForm(i){
-  F={kind:'inc',id:i?.id,cur:i?.currency||main()};
+  F={kind:'inc',id:i?.id,cur:i?.currency||main(),ik:i?.kind||'income'};
   const labels=[...new Set(S.incs.map(x=>x.label).filter(Boolean))].slice(0,6);
   openSheet(`<h2>${i?'עריכת הכנסה':'הכנסה חדשה'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${i?+i.amount:''}" aria-label="סכום"></div>
   ${curSeg(F.cur)}
   <label class="fld"><span>מקור</span><input class="in" id="flab" value="${esc(i?.label||'')}" placeholder="שיעורים, הופעה…"></label>
   ${labels.length?`<div class="chips" style="margin:-4px 0 12px">${labels.map(l=>`<button type="button" class="chip" data-act="lab" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
+  <div class="fld"><span>סוג</span><div class="seg" style="margin:0">${[['income','הכנסה שלי'],['held','כסף להקה']].map(([k,l])=>`<button type="button" class="${F.ik===k?'on':''}" data-act="ikind" data-k="${k}">${l}</button>`).join('')}</div></div>
   <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(i?new Date(i.received_at):new Date())}"></label>
   <button class="btn" data-act="save-inc">שמירה</button>
   ${i?'<button class="btn-del" data-act="del-inc">מחיקה</button>':''}`);
@@ -624,7 +628,7 @@ const ACT={
     try{await db.del('expenses',F.id);S.exps=S.exps.filter(e=>e.id!==F.id);closeSheet();render();toast('נמחק')}catch(e){toast(errMsg(e))}},
   'save-inc':async t=>{
     const amount=readAmt();if(amount==null)return;t.disabled=true;
-    const p={amount,currency:F.cur,label:$('#flab').value.trim(),received_at:noonISO($('#fdate').value||ymd(new Date()))};
+    const p={amount,currency:F.cur,label:$('#flab').value.trim(),received_at:noonISO($('#fdate').value||ymd(new Date())),kind:F.ik};
     try{
       if(F.id){const[r]=await db.upd('incomes',F.id,p);Object.assign(S.incs.find(e=>e.id===F.id),r)}
       else{const[r]=await db.ins('incomes',[{...p,user_id:S.me.id}]);S.incs.push(r)}
@@ -670,12 +674,13 @@ const ACT={
   copy:async t=>{try{await navigator.clipboard.writeText(t.dataset.v);t.textContent='הועתק'}catch(e){t.textContent='לא הועתק'}setTimeout(()=>t.textContent='העתקה',1500)},
   import:()=>importSheet('exp'),
   'import-inc':()=>importSheet('inc'),
+  ikind:t=>{F.ik=t.dataset.k;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))},
   sort:t=>{const k=t.dataset.for,v=t.dataset.s;if(k==='exp'){S.sort=v;$('#xlist').innerHTML=expList()}else{S.isort=v;$('#ilist').innerHTML=incList()}t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
   'do-import':async t=>{
     const picked=IMP.rows.filter((r,i)=>document.getElementById('im'+i)?.checked);
     if(!picked.length){toast('לא נבחרו שורות');return}
     t.disabled=true;const scope=IMP.scope;
-    if(IMP.kind==='inc'){const rows=picked.map(r=>({user_id:S.me.id,amount:r.amount,currency:r.currency,label:r.merchant,received_at:r.date.toISOString()}));
+    if(IMP.kind==='inc'){const rows=picked.map(r=>({user_id:S.me.id,amount:r.amount,currency:r.currency,label:r.merchant,received_at:r.date.toISOString(),kind:r.held?'held':'income'}));
       try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('incomes',rows.slice(i,i+200));S.incs.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הכנסות`)}catch(e){toast(errMsg(e));t.disabled=false}return}
     const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:mapCat(r),spent_at:r.date.toISOString(),source:'import',deductible:r.ded||0}));
     try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('expenses',rows.slice(i,i+200));S.exps.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הוצאות`)}catch(e){toast(errMsg(e));t.disabled=false}
@@ -769,13 +774,13 @@ async function parseSheetFile(file){
       const mm=txt.findIndex(c=>/בית.?העסק|בית.?עסק|שם.?העסק|תיאור|פירוט|merchant|description/i.test(c)&&c.length<30);
       let a=txt.findIndex(c=>/סכום.?(ה)?חיוב/.test(c)&&c.length<30);if(a<0)a=txt.findIndex(c=>/סכום|amount/i.test(c)&&c.length<30);
       if(d>=0&&mm>=0&&a>=0){ci={d,m:mm,a,cur:/€|EUR|יורו|אירו/.test(txt[a])?'EUR':/\$|USD|דולר/.test(txt[a])?'USD':'ILS',
-        chg:txt.findIndex(c=>/תאריך.?חיוב/.test(c)),cat:txt.findIndex(c=>/^קטגוריה$/.test(c)),note:txt.findIndex(c=>/^הערות$/.test(c)),ded:txt.findIndex(c=>/^מוכרת/.test(c))};continue}
+        chg:txt.findIndex(c=>/תאריך.?חיוב/.test(c)),cat:txt.findIndex(c=>/^קטגוריה$/.test(c)),note:txt.findIndex(c=>/^הערות$/.test(c)),ded:txt.findIndex(c=>/^מוכרת/.test(c)),kind:txt.findIndex(c=>/^סוג$/.test(c))};continue}
       if(!ci)continue;
       const note=ci.note>=0?String(raw[ci.note]??''):'';
       const inst=/תשלום\s*\d+\s*מתוך/.test(note);
       const date=parseDate(inst&&ci.chg>=0?raw[ci.chg]:raw[ci.d]),amt=parseAmt(raw[ci.a]),mer=String(raw[ci.m]??'').trim().replace(/\s+/g,' ');
       if(!date||!mer||!amt)continue;
-      const r={date,amount:Math.round(Math.abs(amt)*100)/100,currency:ci.cur,merchant:mer,srcCat:ci.cat>=0?String(raw[ci.cat]??'').trim():'',ded:ci.ded>=0?Math.min(100,Math.max(0,parseInt(raw[ci.ded])||0)):0};
+      const r={date,amount:Math.round(Math.abs(amt)*100)/100,currency:ci.cur,merchant:mer,srcCat:ci.cat>=0?String(raw[ci.cat]??'').trim():'',ded:ci.ded>=0?Math.min(100,Math.max(0,parseInt(raw[ci.ded])||0)):0,held:ci.kind>=0&&/להקה|מוחזק/.test(String(raw[ci.kind]??''))};
       if(amt<0)refunds.push(r);else out.push(r);
     }
   }
