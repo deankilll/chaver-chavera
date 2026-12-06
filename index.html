@@ -172,7 +172,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:15};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:16};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -183,16 +183,18 @@ let db;
 if(window.MOCK_DB){db=window.MOCK_DB}else{
   const sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
   const chk=r=>{if(r.error)throw r.error;return r.data};
+  const COLS={profiles:'id,name,theme,main_currency,business_type,tax_rate,created_at'};const cols=t=>COLS[t]||'*';
   db={
+    rpc:(fn,args)=>sb.rpc(fn,args).then(chk),
     session:async()=>(await sb.auth.getSession()).data.session,
     signIn:(email,password)=>sb.auth.signInWithPassword({email,password}).then(chk),
     signUp:(email,password,name)=>sb.auth.signUp({email,password,options:{data:{name}}}).then(chk),
     signOut:()=>sb.auth.signOut(),
-    all:(t,o={})=>{let q=sb.from(t).select('*');if(o.eq)q=q.eq(o.eq[0],o.eq[1]);if(o.since)q=q.gte(o.since[0],o.since[1]);if(o.order)q=q.order(o.order,{ascending:!!o.asc});return q.then(chk)},
-    ins:(t,rows)=>sb.from(t).insert(rows).select().then(chk),
-    upd:(t,id,patch)=>sb.from(t).update(patch).eq('id',id).select().then(chk),
+    all:(t,o={})=>{let q=sb.from(t).select(cols(t));if(o.eq)q=q.eq(o.eq[0],o.eq[1]);if(o.since)q=q.gte(o.since[0],o.since[1]);if(o.order)q=q.order(o.order,{ascending:!!o.asc});return q.then(chk)},
+    ins:(t,rows)=>sb.from(t).insert(rows).select(cols(t)).then(chk),
+    upd:(t,id,patch)=>sb.from(t).update(patch).eq('id',id).select(cols(t)).then(chk),
     del:(t,id)=>sb.from(t).delete().eq('id',id).then(chk),
-    ups:(t,rows,onConflict,ignore=false)=>sb.from(t).upsert(rows,{onConflict,ignoreDuplicates:ignore}).select().then(chk)
+    ups:(t,rows,onConflict,ignore=false)=>sb.from(t).upsert(rows,{onConflict,ignoreDuplicates:ignore}).select(cols(t)).then(chk)
   };
 }
 
@@ -671,6 +673,8 @@ const ACT={
   },
   'add-cat':async t=>{const n=$('#ncat').value.trim();if(!n)return;try{const[r]=await db.ins('categories',[{name:n,icon:'tag',sort:Math.max(0,...S.cats.map(c=>c.sort))+1}]);S.cats.push(r);settingsSheet();toast('נוספה קטגוריה')}catch(e){toast(errMsg(e))}},
   applepay:()=>applePaySheet(),
+  'rotate-tok':async t=>{if(!t.dataset.sure){t.dataset.sure=1;t.textContent='בטוח? הקיצור הישן יפסיק לעבוד';return}
+    try{const v=await db.rpc('rotate_shortcut_token');$('#tokbox').innerHTML=`<div style="font-size:12px;color:var(--muted)">p_token (הקוד האישי שלך)</div><div class="copy"><code>${esc(v)}</code><button data-act="copy" data-v="${esc(v)}">העתקה</button></div>`;t.remove();toast('נוצר קוד חדש · צריך לעדכן אותו בקיצור')}catch(e){toast(errMsg(e))}},
   copy:async t=>{try{await navigator.clipboard.writeText(t.dataset.v);t.textContent='הועתק'}catch(e){t.textContent='לא הועתק'}setTimeout(()=>t.textContent='העתקה',1500)},
   import:()=>importSheet('exp'),
   'import-inc':()=>importSheet('inc'),
@@ -723,7 +727,8 @@ function settingsSheet(){
   <button class="btn2" data-act="logout"><i class="ti ti-logout" aria-hidden="true"></i> התנתקות (${esc(S.user.email)})</button>
   <div class="foot">גרסה ${CFG.version} · נוצר על ידי דין קילשטיין</div>`);
 }
-function applePaySheet(){
+async function applePaySheet(){
+  let tok;try{tok=await db.rpc('my_shortcut_token')}catch(e){toast(errMsg(e));return}
   const url=CFG.url+'/rest/v1/rpc/log_apple_pay';
   const cp=(label,v)=>`<div style="font-size:12px;color:var(--muted)">${label}</div><div class="copy"><code>${esc(v)}</code><button data-act="copy" data-v="${esc(v)}">העתקה</button></div>`;
   openSheet(`<h2>רישום אוטומטי מ-Apple Pay</h2>
@@ -732,10 +737,11 @@ function applePaySheet(){
    <li>בוחרים את הכרטיסים, מסמנים <b>הפעלה מיידית</b> (Run Immediately) ← הבא ← <b>אוטומציה ריקה חדשה</b>.</li>
    <li>מוסיפים את הפעולה <b>קבלת התוכן של URL</b> (Get Contents of URL) ומדביקים את הכתובת:${cp('כתובת',url)}</li>
    <li>פותחים את החץ שליד הפעולה. <b>Method</b>: POST. מוסיפים שלוש כותרות (Headers):${cp('apikey',CFG.key)}${cp('Content-Type','application/json')}${cp('Accept','text/plain')}</li>
-   <li><b>Request Body</b>: JSON, עם ארבעה שדות מסוג טקסט:${cp('p_token (הקוד האישי שלך)',S.me.shortcut_token)}<div style="font-size:13px;margin-bottom:10px">p_amount ← המשתנה <b>Amount</b> מקלט הקיצור<br>p_merchant ← <b>Merchant</b><br>p_card ← <b>Card or Pass</b></div></li>
+   <li><b>Request Body</b>: JSON, עם ארבעה שדות מסוג טקסט:<div id="tokbox">${cp('p_token (הקוד האישי שלך)',tok)}</div><div style="font-size:13px;margin-bottom:10px">p_amount ← המשתנה <b>Amount</b> מקלט הקיצור<br>p_merchant ← <b>Merchant</b><br>p_card ← <b>Card or Pass</b></div></li>
    <li>מוסיפים את הפעולה <b>הצגת התראה</b> (Show Notification) עם <b>Contents of URL</b>.</li>
   </ol>
-  <p style="font-size:13px;color:var(--muted)">הקוד האישי שייך רק לך. ${esc(pname())} מגדירה את הקיצור מהטלפון שלה, עם הקוד שמופיע אצלה.</p>`);
+  <p style="font-size:13px;color:var(--muted)">הקוד האישי שייך רק לך. ${esc(pname())} מגדירה את הקיצור מהטלפון שלה, עם הקוד שמופיע אצלה.</p>
+  <button class="btn2" data-act="rotate-tok" style="width:100%">קוד חדש</button>`);
 }
 
 /* ---------- import ---------- */
