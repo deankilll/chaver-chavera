@@ -17,7 +17,7 @@ jobs:
         run: |
           status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 \
             -H "apikey: $SUPABASE_KEY" \
-            "$SUPABASE_URL/rest/v1/categories?select=id&limit=1")
+            "$SUPABASE_URL/rest/v1/rpc/is_member")
           echo "HTTP $status"
           case "$status" in 2*) ;; *) echo "Supabase ping failed"; exit 1;; esac
         env:
