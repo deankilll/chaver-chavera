@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -20,8 +20,8 @@
 [data-theme=duchess]{--bg:#0E0E10;--card:#17181B;--ink:#E8F0E0;--muted:#6FA9B0;--line:#23343A;--soft:#1C2226;--accent:#C5E39A;--on-accent:#0E0E10;--chip-on:#0F4F57;--chip-on-ink:#C5E39A;--good-bg:#0F4F57;--good:#C5E39A;--warn:#E6D36A;--warn-bg:#2E2A10;--bad:#F29A9A;--bad-bg:#3A1A1C;--track:#22262A;--bar:#1E9AA8;--warn-bar:#E6D36A;--bad-bar:#E24B4A;--paw:#C5E39A;--navon:#C5E39A;color-scheme:dark}
 [data-theme=nitche]{--bg:#FAF6EF;--card:#FFFFFF;--ink:#1E1A16;--muted:#8A7A66;--line:#E7DCCB;--soft:#F3EBDD;--accent:#151515;--on-accent:#FFFFFF;--chip-on:#1E1A16;--chip-on-ink:#FFFFFF;--good-bg:#F3E3BF;--good:#5A3A1E;--warn:#8F5F08;--warn-bg:#F6E7C4;--bad:#A33030;--bad-bg:#F8E1DE;--track:#EDE4D6;--bar:repeating-linear-gradient(115deg,#D8C39A 0 3px,#C4AA78 3px 6px);--warn-bar:repeating-linear-gradient(115deg,#E8B84A 0 3px,#D19E2C 3px 6px);--bad-bar:repeating-linear-gradient(115deg,#E57373 0 3px,#C94F4F 3px 6px);--paw:#7A5230;--navon:#1E1A16;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;touch-action:pan-y;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select{font:inherit;font-size:16px;color:var(--ink)}
 :focus-visible{outline:2px solid var(--bar);outline-offset:2px}
@@ -91,7 +91,16 @@ h1{font-size:21px;font-weight:500;margin:2px 0 0;line-height:1.25}
 .fab{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:max(16px,calc(50% - 244px));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:26px;z-index:6;display:grid;place-items:center}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .ov[hidden]{display:none}
-.sheet{position:relative;background:var(--card);width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet{position:relative;background:var(--card);width:100%;max-width:520px;max-height:92dvh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;overflow:hidden}
+.sbody{overflow:auto;overscroll-behavior:contain;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sbody:has(+.sfoot){padding-bottom:8px}
+.sfoot{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.sfoot .btn{margin:0;flex:1}.sfoot .btn-del{margin:0;width:auto;padding:0 14px;height:48px}
+.cmp .fld{margin-bottom:9px}.cmp h2{margin:0 0 8px}.cmp .amt{margin-bottom:4px}.cmp .amt input{font-size:30px;width:150px}
+.cmp .chips .chip{height:32px;font-size:13px;padding:0 8px;gap:3px}.cmp .chip i{font-size:15px}
+.cmp .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.cmp .seg button{height:36px;font-size:13px}.cmp .in{height:40px}
+.cmp .curs{justify-content:center;margin-bottom:8px}.cmp .curs .chip{height:28px;padding:0 12px}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px;max-height:86dvh}}
 .sheet h2{font-size:18px;font-weight:500;text-align:center;margin:4px 0 14px}
 .sheet h3{font-size:15px;font-weight:500;text-align:center;margin:20px 0 10px}
@@ -162,6 +171,26 @@ ol.steps li{margin-bottom:10px}
  main.narrow{max-width:760px;margin:0 auto}
  .toast{bottom:32px}
 }
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#9a988f}
+[data-theme=dark],[data-theme=duchess]{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#6f6d68}
+.pie{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:center}
+.pie svg{width:128px;height:128px;display:block}
+.pie .ctr{font-size:13px;fill:var(--muted)}.pie .ctrb{font-size:17px;font-weight:500;fill:var(--ink)}
+.leg{display:flex;flex-direction:column;gap:2px;max-width:300px}
+@media(min-width:900px){.chg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}.chg .ctitle{margin-top:0!important}}
+.leg button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:3px 4px;border-radius:8px;font-size:13px;text-align:start;width:100%}
+.leg button.on{background:var(--soft)}.leg button.dim{opacity:.45}
+.leg .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.leg .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leg .v{color:var(--muted);white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:6px}
+.bars button{border:0;background:none;padding:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.bars .bv{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.bars .bb{width:70%;max-width:34px;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px;opacity:.45}
+.bars button.on .bb{opacity:1}.bars button.on .bm{color:var(--ink);font-weight:500}
+.bars .bm{font-size:12px;color:var(--muted)}
+.ctitle{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
+.catsel{display:flex;gap:8px;align-items:center;margin-bottom:8px}.catsel select{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.incrow{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}.incrow span:last-child{white-space:nowrap;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
@@ -172,7 +201,7 @@ ol.steps li{margin-bottom:10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:16};
+const CFG={url:'https://mttuhqoocfothqyniqcf.supabase.co',key:'sb_publishable_26SDosfnc2dUbuZvJ84WTg_zDKSYVsA',version:17};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SYM={ILS:'₪',EUR:'€',USD:'$'};
@@ -199,7 +228,7 @@ if(window.MOCK_DB){db=window.MOCK_DB}else{
 }
 
 /* ---------- state + helpers ---------- */
-const S={user:null,me:null,partner:null,cats:[],exps:[],incs:[],budgets:[],fixed:[],rules:{},month:som(new Date()),view:'me',tab:'home',filter:'all',q:'',qi:'',sort:'date',isort:'date',rates:{EUR:1,ILS:4,USD:1.1}};
+const S={user:null,me:null,partner:null,cats:[],exps:[],incs:[],budgets:[],fixed:[],rules:{},month:som(new Date()),view:'me',tab:'home',filter:'all',ecat:null,q:'',qi:'',sort:'date',isort:'date',rates:{EUR:1,ILS:4,USD:1.1}};
 function som(d){return new Date(d.getFullYear(),d.getMonth(),1)}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function noonISO(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12).toISOString()}
@@ -388,7 +417,7 @@ function homeView(){
   const nob=Object.keys(by).filter(k=>k==='none'||!has.has(+k)).map(k=>({k,c:cat(+k),v:by[k]})).sort((a,b)=>b.v-a.v)
     .map(o=>`<div class="nob"><span>${o.c?`<i class="ti ti-${esc(o.c.icon)}" aria-hidden="true"></i> ${esc(o.c.name)}`:'<i class="ti ti-help-circle" aria-hidden="true"></i> ללא קטגוריה'}</span><span>${fmt(o.v)}</span></div>`).join('');
   const recent=exs.filter(e=>factor(e,who)>0).sort((a,b)=>b.spent_at.localeCompare(a.spent_at)).slice(0,5);
-  return`${viewSeg()}<div class="cols"><div><div class="card">${card}</div>${who==='me'?dedCard(exs):''}${savCard(ex,who)}${sharedCard(exs,who)}</div><div>
+  return`${viewSeg()}<div class="cols"><div><div class="card">${card}</div>${who==='me'?incCard(m)+dedCard(exs):''}${savCard(ex,who)}${sharedCard(exs,who)}</div><div>
   ${rows?`<div class="lbl">תקציבים</div>${rows}`:`<div class="empty">אין עדיין תקציבים. מגדירים אותם בלשונית תקציב</div>`}
   ${nob?`<div class="lbl">${rows?'בלי תקציב':'לפי קטגוריה'}</div>${nob}`:''}
   ${recent.length?`<div class="lbl">אחרונות</div>${recent.map(expRow).join('')}`:''}</div></div>`;
@@ -405,6 +434,20 @@ function dedCard(ex){
   <div class="st" style="text-align:center;color:var(--muted);margin:4px 0 8px">${d.length?`${d.length===1?'הוצאה אחת':d.length+' הוצאות'} · מקטינות את הרווח החייב במס ב־${fmt(amt)}`:'אין עדיין הוצאות מוכרות החודש'}</div>
   <div class="grid2"><div class="stat"><small>חיסכון במס הכנסה</small><b>~${fmt(tax)}</b><small>לפי מדרגה ${rate}%</small></div><div class="stat"><small>מע״מ לקיזוז</small><b>${bt==='murshe'?'~'+fmt(vat):'—'}</b><small>${bt==='murshe'?'עוסק מורשה, 18%':bt==='patur'?'עוסק פטור לא מקזז':'בחר סוג עוסק בהגדרות'}</small></div></div>
   <div class="settle">הערכה בלבד · שמור חשבונית או קבלה לכל הוצאה</div></button>`;
+}
+const isMurshe=()=>S.me?.business_type==='murshe';
+const VR=18/118,aIdx=d=>{d=new Date(d);return d.getFullYear()*12+d.getMonth()},aDate=a=>new Date(Math.floor(a/12),a%12,1);
+const mName=a=>aDate(a).toLocaleDateString('he-IL',{month:'long'}),mShort=a=>aDate(a).toLocaleDateString('he-IL',{month:'short'});
+function outVat(a){return sum(S.incs.filter(i=>i.kind!=='held'&&i.vat!==false&&aIdx(i.received_at)===a),i=>toMain(i.amount,i.currency)*VR)}
+function inVat(a){return sum(S.exps.filter(e=>e.deductible>0&&!isSav(e)&&part(e,S.me.id)>0&&aIdx(e.spent_at)===a),e=>toMain(e.amount,e.currency)*part(e,S.me.id)*e.deductible/100*VR)}
+function vatPaid(a){const p=(a-2)-((a-2)%2);return{p,v:Math.max(0,outVat(p)+outVat(p+1)-inVat(p)-inVat(p+1))/2}}
+function vatBox(a){const d=vatPaid(a);return`<div class="grid2" style="margin:8px 0 6px"><div class="stat"><small>מע״מ על הכנסות החודש</small><b>כ־${fmt(Math.round(outVat(a)))}</b></div><div class="stat"><small>מע״מ לתשלום החודש</small><b>כ־${fmt(Math.round(d.v))}</b><small>מחצית מע״מ ${mShort(d.p)}–${mShort(d.p+1)}</small></div></div>`}
+function incCard(m){
+  const a=aIdx(m),inc=S.incs.filter(i=>i.kind!=='held'&&aIdx(i.received_at)===a).sort((x,y)=>y.received_at.localeCompare(x.received_at));
+  const tot=sum(inc,i=>toMain(i.amount,i.currency));
+  return`<button class="card shc" data-act="goinc"><div class="shh"><span><i class="ti ti-cash" aria-hidden="true"></i> הכנסות</span><b>${fmt(tot)}</b></div>
+  ${inc.length?inc.slice(0,4).map(i=>`<div class="incrow"><span>${esc(i.label||'הכנסה')}</span><span>${fmt(i.amount,i.currency)}</span></div>`).join('')+(inc.length>4?`<div class="st" style="text-align:center;color:var(--muted);margin-top:4px">ועוד ${inc.length-4}</div>`:''):'<div class="st" style="text-align:center;color:var(--muted)">אין הכנסות בחודש הזה</div>'}
+  ${isMurshe()?vatBox(a):''}</button>`;
 }
 const savCat=()=>S.cats.find(c=>c.kind==='saving');
 function savCard(ex,who){
@@ -456,11 +499,15 @@ function expList(){
   const m=S.month,f=S.filter,q=norm(S.q).trim();
   let ex=S.exps.filter(e=>!isSav(e)&&(q?true:sameMonth(e.spent_at,m)));
   if(q)ex=ex.filter(e=>norm(e.merchant).includes(q)||norm(e.note).includes(q)||norm(cat(e.category_id)?.name).includes(q));
-  ex=ex.filter(e=>f==='all'||(f==='ded'?e.deductible>0:f==='shared'?e.scope==='shared':f==='me'?(e.scope==='personal'&&e.user_id===S.me.id):(e.scope==='personal'&&e.user_id!==S.me.id)));
+  const pass=e=>f==='all'||(f==='ded'?e.deductible>0:f==='shared'?e.scope==='shared':f==='me'?(e.scope==='personal'&&e.user_id===S.me.id):(e.scope==='personal'&&e.user_id!==S.me.id));
+  ex=ex.filter(pass);
+  const charts=q?'':expCharts(ex,pass);
+  const ec=S.ecat;if(ec!=null)ex=ex.filter(e=>(e.category_id??0)===ec);
   sortList(ex,S.sort,'spent_at',expName);
   const total=sum(ex,e=>toMain(e.amount,e.currency));
   const unc=ex.filter(e=>!e.category_id).length;
-  let html=`<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':'סה״כ'}</small><b>${fmt(total)}</b></div><div class="stat"><small>הוצאות</small><b>${ex.length}</b></div></div>
+  const catOpts=`<div class="catsel"><select id="ecat" aria-label="סינון לפי קטגוריה"><option value="">כל הקטגוריות</option>${S.cats.filter(c=>c.kind!=='saving').map(c=>`<option value="${c.id}" ${ec===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="0" ${ec===0?'selected':''}>ללא קטגוריה</option></select></div>`;
+  let html=`${charts}${catOpts}<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':ec!=null?'סה״כ בקטגוריה':'סה״כ'}</small><b>${fmt(total)}</b></div><div class="stat"><small>הוצאות</small><b>${ex.length}</b></div></div>
   ${unc&&!q?`<div class="st warn" style="text-align:center">${unc===1?'הוצאה אחת':unc+' הוצאות'} בלי קטגוריה</div>`:''}
   ${q?'':'<button class="btn2" data-act="import"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא פירוט אשראי</button>'}`;
   if(!ex.length)return html+`<div class="empty">${q?'לא נמצאו הוצאות':'אין הוצאות בחודש הזה'}</div>`;
@@ -468,6 +515,22 @@ function expList(){
   let last='';
   for(const e of ex){const d=new Date(e.spent_at),k=q?d.getFullYear()*12+d.getMonth():ymd(d);if(k!==last){last=k;html+=`<div class="day">${q?d.toLocaleDateString('he-IL',{month:'long',year:'numeric'}):d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}</div>`}html+=expRow(e)}
   return html;
+}
+function expCharts(ex,pass){
+  const by={};for(const e of ex){const k=e.category_id??0;by[k]=(by[k]||0)+toMain(e.amount,e.currency)}
+  let items=Object.entries(by).map(([k,v])=>({k:+k,v,n:cat(+k)?.name||'ללא קטגוריה'})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);
+  const tot=sum(items,o=>o.v);
+  if(items.length>8){const rest=items.slice(7);items=items.slice(0,7);items.push({k:'rest',v:sum(rest,o=>o.v),n:`עוד ${rest.length} קטגוריות`})}
+  items.forEach((o,i)=>o.c=o.k==='rest'?'var(--s8)':`var(--s${i+1})`);
+  const ec=S.ecat,R=50,C=2*Math.PI*R;let off=0;
+  const segs=items.map(o=>{const len=o.v/tot*C,gap=items.length>1?Math.min(2,len/2):0,d=`<circle r="${R}" cx="64" cy="64" fill="none" stroke="${o.c}" stroke-width="18" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)" opacity="${ec!=null&&o.k!==ec?.25:1}"><title>${esc(o.n)} · ${fmt(o.v)}</title></circle>`;off+=len;return d}).join('');
+  const pie=tot>0?`<div class="pie"><svg viewBox="0 0 128 128" role="img" aria-label="הוצאות לפי קטגוריה">${segs}<text x="64" y="60" text-anchor="middle" class="ctr">סה״כ</text><text x="64" y="80" text-anchor="middle" class="ctrb">${fmt(Math.round(tot))}</text></svg>
+  <div class="leg">${items.map(o=>`<button type="button" ${o.k==='rest'?'disabled':`data-act="ecat" data-id="${o.k}"`} class="${ec===o.k?'on':ec!=null?'dim':''}"><span class="dot" style="background:${o.c}"></span><span class="nm">${esc(o.n)}</span><span class="v">${Math.round(o.v/tot*100)}%</span></button>`).join('')}</div></div>`:'';
+  const a0=aIdx(S.month),ms=[5,4,3,2,1,0].map(d=>a0-d);
+  const vals=ms.map(a=>sum(S.exps.filter(e=>!isSav(e)&&aIdx(e.spent_at)===a&&pass(e)&&(ec==null||(e.category_id??0)===ec)),e=>toMain(e.amount,e.currency)));
+  const mx=Math.max(...vals,1);
+  const bars=`<div class="bars">${ms.map((a,i)=>`<button type="button" data-act="gomonth" data-a="${a}" class="${a===a0?'on':''}" aria-label="${mName(a)}: ${fmt(Math.round(vals[i]))}"><span class="bv">${vals[i]?fmt(Math.round(vals[i])):''}</span><span class="bb" style="height:${(vals[i]/mx*100).toFixed(1)}%"></span><span class="bm">${aDate(a).toLocaleDateString('he-IL',{month:'short'})}</span></button>`).join('')}</div>`;
+  return`<div class="card chg">${pie?`<div><div class="ctitle">לפי קטגוריה</div>${pie}</div>`:''}<div><div class="ctitle" style="margin-top:${pie?16:0}px">${ec!=null?esc(cat(ec)?.name||'ללא קטגוריה')+' · ':''}6 חודשים אחרונים</div>${bars}</div></div>`;
 }
 function budView(){
   const mine=id=>S.budgets.find(b=>b.scope!=='shared'&&b.user_id===S.me.id&&b.category_id===id);
@@ -493,6 +556,7 @@ function incList(){
   const total=sum(inc,i=>toMain(i.amount,i.currency));
   const spent=sum(S.exps.filter(e=>sameMonth(e.spent_at,m)&&!isSav(e)),e=>toMain(e.amount,e.currency)*part(e,S.me.id));
   return`<div class="grid2"><div class="stat"><small>${q?'סה״כ בתוצאות':'הכנסות'}</small><b>${fmt(total)}</b></div>${q?`<div class="stat"><small>הכנסות</small><b>${inc.length}</b></div>`:`<div class="stat"><small>נשאר אחרי הוצאות</small><b style="color:${total-spent<0?'var(--bad)':'var(--good)'}">${fmt(total-spent)}</b></div>`}</div>
+  ${isMurshe()&&!q?vatBox(aIdx(m))+'<div class="settle" style="margin-bottom:8px">הערכה · אחרי קיזוז מע״מ על הוצאות מוכרות</div>':''}
   ${held.length&&!q?`<div class="card" style="margin-top:4px"><div class="shh"><span><i class="ti ti-users-group" aria-hidden="true"></i> כסף להקה</span><b>${fmt(sum(held,i=>toMain(i.amount,i.currency)))}</b></div>${held.map(incRow).join('')}<div class="settle">לא נספר בהכנסות שלך</div></div>`:''}
   ${q?'':'<button class="btn2" data-act="import-inc"><i class="ti ti-file-import" aria-hidden="true"></i> ייבוא הכנסות</button>'}
   ${inc.length?inc.map(i=>incRow(i,q)).join(''):`<div class="empty">${q?'לא נמצאו הכנסות':'אין הכנסות בחודש הזה'}</div>`}`;
@@ -506,9 +570,9 @@ function fixView(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){$('#sheet').innerHTML=`<button class="x" data-act="close" aria-label="סגירה"><i class="ti ti-x"></i></button>`+html;$('#ov').hidden=false;$('#sheet').scrollTop=0}
+function openSheet(html,foot,cls){$('#sheet').innerHTML=`<button class="x" data-act="close" aria-label="סגירה"><i class="ti ti-x"></i></button><div class="sbody ${cls||''}">${html}</div>${foot?`<div class="sfoot">${foot}</div>`:''}`;$('#ov').hidden=false}
 function closeSheet(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
-const curSeg=(c,act='cur')=>`<div class="chips" style="justify-content:center;margin-bottom:12px">${['ILS','EUR','USD'].map(k=>`<button type="button" class="chip ${c===k?'on':''}" data-act="${act}" data-c="${k}">${SYM[k]}</button>`).join('')}</div>`;
+const curSeg=(c,act='cur')=>`<div class="chips curs" style="justify-content:center;margin-bottom:12px">${['ILS','EUR','USD'].map(k=>`<button type="button" class="chip ${c===k?'on':''}" data-act="${act}" data-c="${k}">${SYM[k]}</button>`).join('')}</div>`;
 const catChips=(sel,sav)=>`<div class="chips">${S.cats.filter(c=>sav||c.kind!=='saving').map(c=>`<button type="button" class="chip ${sel===c.id?'on':''}" data-act="pickcat" data-id="${c.id}"><i class="ti ti-${esc(c.icon)}" aria-hidden="true"></i>${esc(c.name)}</button>`).join('')}</div>`;
 let F={};
 const dedChips=()=>`<div class="fld"><span>הוצאה מוכרת לעסק</span><div class="chips">${[[0,'לא'],[100,'100%'],[50,'50%'],[45,'45%']].map(([n,l])=>`<button type="button" class="chip ${F.ded===n?'on':''}" data-act="ded" data-n="${n}">${l}</button>`).join('')}</div></div>`;
@@ -520,18 +584,18 @@ function expForm(e){
   const mine=!e||e.user_id===S.me.id,ro=e&&!mine&&e.scope!=='shared';
   F={kind:'exp',id:e?.id,cur:e?.currency||main(),cat:e?.category_id??null,scope:e?.scope||'personal',share:e?Math.round(part(e,S.me.id)*100):50,owner:e?.user_id||S.me.id,oldCat:e?.category_id??null,ded:+(e?.deductible||0)};
   if(ro){openSheet(`<h2>${esc(e.merchant||'הוצאה')}</h2><div class="amt"><b style="font-size:34px;font-weight:500">${fmt(e.amount,e.currency)}</b></div><p style="text-align:center;color:var(--muted);font-size:14px">הוצאה אישית של ${esc(pname())}. רק היא יכולה לערוך אותה.</p>`);return}
+  const scopeSeg=mine?`<div class="fld"><span>של מי</span><div class="seg" style="margin:0">${[['personal','שלי'],['shared','משותף']].map(([k,l])=>`<button type="button" class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div></div>`:'';
+  const dedSeg=`<div class="fld"><span>מוכרת לעסק</span><div class="seg" style="margin:0">${[[0,'לא'],[100,'100%'],[50,'50%'],[45,'45%']].map(([n,l])=>`<button type="button" class="${F.ded===n?'on':''}" data-act="ded" data-n="${n}">${l}</button>`).join('')}</div></div>`;
   openSheet(`<h2>${e?'עריכת הוצאה':'הוצאה חדשה'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${e?+e.amount:''}" aria-label="סכום"></div>
   ${curSeg(F.cur)}
-  <label class="fld"><span>על מה</span><input class="in" id="fmer" value="${esc(e?.merchant||'')}" placeholder="שופרסל, ארוחת ערב…"></label>
+  <div class="row2"><label class="fld"><span>על מה</span><input class="in" id="fmer" value="${esc(e?.merchant||'')}" placeholder="שופרסל, ארוחה…"></label>
+  <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(e?new Date(e.spent_at):new Date())}"></label></div>
   <div class="fld"><span>קטגוריה</span>${catChips(F.cat)}</div>
-  ${mine?`<div class="fld"><span>של מי</span><div class="seg" style="margin:0">${[['personal','שלי'],['shared','משותף']].map(([k,l])=>`<button type="button" class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div></div>`:''}
+  <div class="row2">${scopeSeg}${dedSeg}</div>
   ${shareBox()}
-  <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(e?new Date(e.spent_at):new Date())}"></label>
-  ${dedChips()}
-  <label class="fld"><span>הערה</span><input class="in" id="fnote" value="${esc(e?.note||'')}"></label>
-  <button class="btn" data-act="save-exp">שמירה</button>
-  ${e?'<button class="btn-del" data-act="del-exp">מחיקה</button>':''}`);
+  <label class="fld"><span>הערה</span><input class="in" id="fnote" value="${esc(e?.note||'')}"></label>`,
+  `${e?'<button class="btn-del" data-act="del-exp">מחיקה</button>':''}<button class="btn" data-act="save-exp">שמירה</button>`,'cmp');
   bindShare();bindAmt();
 }
 function savForm(e){
@@ -545,13 +609,12 @@ function savForm(e){
   ${mine?`<div class="fld"><span>של מי</span><div class="seg" style="margin:0">${[['personal','שלי'],['shared','משותף']].map(([k,l])=>`<button type="button" class="${F.scope===k?'on':''}" data-act="scope" data-s="${k}">${l}</button>`).join('')}</div></div>`:''}
   ${shareBox()}
   <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(e?new Date(e.spent_at):new Date())}"></label>
-  <input type="hidden" id="fnote" value="${esc(e?.note||'')}">
-  <button class="btn" data-act="save-exp">שמירה</button>
-  ${e?'<button class="btn-del" data-act="del-exp">מחיקה</button>':''}`);
+  <input type="hidden" id="fnote" value="${esc(e?.note||'')}">`,
+  `${e?'<button class="btn-del" data-act="del-exp">מחיקה</button>':''}<button class="btn" data-act="save-exp">שמירה</button>`);
   bindShare();bindAmt();
 }
 function incForm(i){
-  F={kind:'inc',id:i?.id,cur:i?.currency||main(),ik:i?.kind||'income'};
+  F={kind:'inc',id:i?.id,cur:i?.currency||main(),ik:i?.kind||'income',vat:i?i.vat!==false:true};
   const labels=[...new Set(S.incs.map(x=>x.label).filter(Boolean))].slice(0,6);
   openSheet(`<h2>${i?'עריכת הכנסה':'הכנסה חדשה'}</h2>
   <div class="amt"><span id="sym">${SYM[F.cur]}</span><input id="famt" inputmode="decimal" placeholder="0" value="${i?+i.amount:''}" aria-label="סכום"></div>
@@ -559,9 +622,9 @@ function incForm(i){
   <label class="fld"><span>מקור</span><input class="in" id="flab" value="${esc(i?.label||'')}" placeholder="שיעורים, הופעה…"></label>
   ${labels.length?`<div class="chips" style="margin:-4px 0 12px">${labels.map(l=>`<button type="button" class="chip" data-act="lab" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
   <div class="fld"><span>סוג</span><div class="seg" style="margin:0">${[['income','הכנסה שלי'],['held','כסף להקה']].map(([k,l])=>`<button type="button" class="${F.ik===k?'on':''}" data-act="ikind" data-k="${k}">${l}</button>`).join('')}</div></div>
-  <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(i?new Date(i.received_at):new Date())}"></label>
-  <button class="btn" data-act="save-inc">שמירה</button>
-  ${i?'<button class="btn-del" data-act="del-inc">מחיקה</button>':''}`);
+  ${isMurshe()?`<div class="fld" id="vatfld" ${F.ik==='held'?'hidden':''}><span>כולל מע״מ</span><div class="seg" style="margin:0">${[[1,'כן'],[0,'לא']].map(([k,l])=>`<button type="button" class="${+F.vat===k?'on':''}" data-act="ivat" data-k="${k}">${l}</button>`).join('')}</div></div>`:''}
+  <label class="fld"><span>תאריך</span><input class="in" type="date" id="fdate" value="${ymd(i?new Date(i.received_at):new Date())}"></label>`,
+  `${i?'<button class="btn-del" data-act="del-inc">מחיקה</button>':''}<button class="btn" data-act="save-inc">שמירה</button>`);
   bindAmt();
 }
 function fixForm(f){
@@ -580,8 +643,8 @@ function fixForm(f){
   ${dedChips()}
   <label class="chk"><input type="checkbox" id="fvar" ${f?.variable?'checked':''}> סכום משתנה (הסכום הוא הערכה)</label>
   ${f?`<label class="chk"><input type="checkbox" id="fact" ${f.active?'checked':''}> פעילה</label>`:''}
-  <button class="btn" data-act="save-fix">שמירה</button>
-  ${f?'<button class="btn-del" data-act="del-fix">מחיקה</button>':''}`);
+`,
+  `${f?'<button class="btn-del" data-act="del-fix">מחיקה</button>':''}<button class="btn" data-act="save-fix">שמירה</button>`);
   bindShare();bindAmt();
 }
 function readAmt(){const v=parseAmt($('#famt').value);if(!(v>0)){toast('צריך להזין סכום');$('#famt').focus();return null}return v}
@@ -630,7 +693,7 @@ const ACT={
     try{await db.del('expenses',F.id);S.exps=S.exps.filter(e=>e.id!==F.id);closeSheet();render();toast('נמחק')}catch(e){toast(errMsg(e))}},
   'save-inc':async t=>{
     const amount=readAmt();if(amount==null)return;t.disabled=true;
-    const p={amount,currency:F.cur,label:$('#flab').value.trim(),received_at:noonISO($('#fdate').value||ymd(new Date())),kind:F.ik};
+    const p={amount,currency:F.cur,label:$('#flab').value.trim(),received_at:noonISO($('#fdate').value||ymd(new Date())),kind:F.ik,vat:F.ik==='held'?false:!!F.vat};
     try{
       if(F.id){const[r]=await db.upd('incomes',F.id,p);Object.assign(S.incs.find(e=>e.id===F.id),r)}
       else{const[r]=await db.ins('incomes',[{...p,user_id:S.me.id}]);S.incs.push(r)}
@@ -678,7 +741,8 @@ const ACT={
   copy:async t=>{try{await navigator.clipboard.writeText(t.dataset.v);t.textContent='הועתק'}catch(e){t.textContent='לא הועתק'}setTimeout(()=>t.textContent='העתקה',1500)},
   import:()=>importSheet('exp'),
   'import-inc':()=>importSheet('inc'),
-  ikind:t=>{F.ik=t.dataset.k;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))},
+  ivat:t=>{F.vat=t.dataset.k==='1';t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))},
+  ikind:t=>{F.ik=t.dataset.k;const v=$('#vatfld');if(v)v.hidden=F.ik==='held';t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))},
   sort:t=>{const k=t.dataset.for,v=t.dataset.s;if(k==='exp'){S.sort=v;$('#xlist').innerHTML=expList()}else{S.isort=v;$('#ilist').innerHTML=incList()}t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
   'do-import':async t=>{
     const picked=IMP.rows.filter((r,i)=>document.getElementById('im'+i)?.checked);
@@ -689,20 +753,26 @@ const ACT={
     const rows=picked.map(r=>({user_id:S.me.id,scope,my_share:50,amount:r.amount,currency:r.currency,merchant:r.merchant,category_id:mapCat(r),spent_at:r.date.toISOString(),source:'import',deductible:r.ded||0}));
     try{for(let i=0;i<rows.length;i+=200){const got=await db.ins('expenses',rows.slice(i,i+200));S.exps.push(...got)}closeSheet();render();toast(`יובאו ${rows.length} הוצאות`)}catch(e){toast(errMsg(e));t.disabled=false}
   },
-  ded:t=>{F.ded=+t.dataset.n;t.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b===t))},
+  ded:t=>{F.ded=+t.dataset.n;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))},
   biz:async t=>{const v=t.dataset.v;try{await db.upd('profiles',S.me.id,{business_type:v});S.me.business_type=v;render();settingsSheet()}catch(e){toast(errMsg(e))}},
   taxr:async t=>{const v=+t.dataset.v;try{await db.upd('profiles',S.me.id,{tax_rate:v});S.me.tax_rate=v;render();settingsSheet()}catch(e){toast(errMsg(e))}},
   'add-sav':()=>savForm(),
   'edit-sav':t=>savForm(S.exps.find(e=>e.id===+t.dataset.id)),
   godded:()=>{S.tab='exp';S.filter='ded';render();scrollTo(0,0)},
+  ecat:t=>{const id=+t.dataset.id;S.ecat=S.ecat===id?null:id;$('#xlist').innerHTML=expList()},
+  gomonth:t=>{S.month=aDate(+t.dataset.a);render()},
+  goinc:()=>{S.tab='inc';render();scrollTo(0,0)},
   goshared:()=>{S.tab='exp';S.filter='shared';render();scrollTo(0,0)},
   'demo-as':t=>{store.set('cc-demo-as',t.dataset.u);store.set('cc-theme',t.dataset.u==='her'?'duchess':'light');location.reload()},
   imall:t=>{document.querySelectorAll('.imp input').forEach(i=>i.checked=t.dataset.v==='1')},
   impscope:t=>{IMP.scope=t.dataset.s;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
+document.addEventListener('change',e=>{if(e.target.id==='ecat'){S.ecat=e.target.value===''?null:+e.target.value;$('#xlist').innerHTML=expList()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#xlist').innerHTML=expList()}else if(e.target.id==='qi'){S.qi=e.target.value;$('#ilist').innerHTML=incList()}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S.me&&$('#ov').hidden){try{await loadAll();await materialize();render()}catch(e){}}});
 
