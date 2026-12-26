@@ -518,3 +518,14 @@ revoke all on function public.log_apple_pay(uuid, text, text, text) from public;
 grant execute on function public.log_apple_pay(uuid, text, text, text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ===== fix-v8 =====
+-- =====================================================
+-- חבר חברה מתחת לאפס · עדכון מסד נתונים (fix-v8)
+-- להריץ לפני שפותחים את גרסה 17
+-- =====================================================
+
+-- סימון אם הכנסה כוללת מע״מ
+alter table public.incomes add column if not exists vat boolean not null default true;
+
+notify pgrst, 'reload schema';
